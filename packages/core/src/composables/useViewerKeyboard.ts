@@ -12,7 +12,7 @@ const activeModifiers = {
 export function useViewerKeyboard() {
   const enabled = ref(false)
   const transport = inject(HIDTransportKey)!
-  const { sendKeyPress, sendKeyUp } = useHidCommands()
+  const { sendKeyDown, sendKeyUp } = useHidCommands()
 
   const keyDownHandler = (e: KeyboardEvent) => handleEvent(e, true)
   const keyUpHandler = (e: KeyboardEvent) => handleEvent(e, false)
@@ -54,11 +54,13 @@ export function useViewerKeyboard() {
 
     if (pressed && !event.repeat) {
       const modifiers = computeModifiers()
-      console.log('[Keyboard] sending keyPress, modifiers:', modifiers.toString(16), 'hidCode:', hidCode.toString(16))
-      sendKeyPress(modifiers, hidCode)
+      console.log('[Keyboard] sending keyDown, modifiers:', modifiers.toString(16), 'hidCode:', hidCode.toString(16))
+      sendKeyDown(modifiers, [hidCode])
       if (isLockKey) {
         setTimeout(() => transport.queryDeviceInfo(), 50)
       }
+    } else if (!pressed) {
+      sendKeyUp()
     }
   }
 
