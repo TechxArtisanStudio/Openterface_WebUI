@@ -38,9 +38,11 @@ function attachStream(stream: MediaStream | null | undefined) {
 }
 
 // Directly watch transport's remoteStream instead of relying on props
-const remoteStream = computed(() => transport.remoteStream?.value)
+// (remoteStream is provided by WebRTC transports; the base HIDTransport type does not declare it)
+const webrtcTransport = transport as typeof transport & { remoteStream?: Ref<MediaStream | null> }
+const remoteStream = computed(() => webrtcTransport.remoteStream?.value)
 
-console.log('[VideoStream] transport.remoteStream type:', typeof transport.remoteStream, 'isRef:', transport.remoteStream?.constructor?.name)
+console.log('[VideoStream] transport.remoteStream type:', typeof webrtcTransport.remoteStream, 'isRef:', webrtcTransport.remoteStream?.constructor?.name)
 
 // Watch transport's remoteStream directly
 watch(remoteStream, (stream) => {
