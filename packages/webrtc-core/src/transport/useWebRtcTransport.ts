@@ -270,7 +270,7 @@ export function useWebRtcTransport(): WebRtcHIDTransport {
           x, y,
           pressed: buttons !== 0
         })
-        dc.value.send(new TextEncoder().encode(msg))
+        dc.value?.send(new TextEncoder().encode(msg))
         return
       }
 
@@ -287,13 +287,13 @@ export function useWebRtcTransport(): WebRtcHIDTransport {
           y: dy,
           pressed: buttons !== 0
         })
-        dc.value.send(new TextEncoder().encode(msg))
+        dc.value?.send(new TextEncoder().encode(msg))
         return
       }
     }
 
     // Fallback: send raw binary
-    dc.value.send(data)
+    dc.value?.send(data.buffer as ArrayBuffer)
   }
 
   /**
@@ -313,14 +313,14 @@ export function useWebRtcTransport(): WebRtcHIDTransport {
     if (!hidCode && modifier === 0) {
       console.log('[WebRTC] Sending release frame')
       const msg = JSON.stringify({ type: 'keyboard', keysym: 0, down: false, modifier: 0 })
-      dc.value.send(new TextEncoder().encode(msg))
+      dc.value?.send(new TextEncoder().encode(msg))
       return
     }
 
     const keysym = hidToVncKeysym(hidCode, modifier)
     const msg = JSON.stringify({ type: 'keyboard', keysym, down: true, modifier })
     console.log('[WebRTC] Sending keyboard:', msg)
-    dc.value.send(new TextEncoder().encode(msg))
+    dc.value?.send(new TextEncoder().encode(msg))
   }
 
   async function queryDeviceInfo(): Promise<void> {
