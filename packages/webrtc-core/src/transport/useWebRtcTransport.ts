@@ -13,6 +13,15 @@ export interface WebRtcHIDTransport extends HIDTransport {
  * WebRTC transport implementation using RTCPeerConnection + RTCDataChannel.
  * Implements HIDTransport interface with CH9329 → JSON translation for Android.
  */
+
+// Access token from the page URL (?token=xxx); required by the Android signaling server
+const accessToken = new URLSearchParams(window.location.search).get('token') || ''
+
+/** Build a signaling API URL, appending the access token when present. */
+function apiUrl(path: string): string {
+  return accessToken ? `${path}?token=${encodeURIComponent(accessToken)}` : path
+}
+
 export function useWebRtcTransport(): WebRtcHIDTransport {
   const pc = ref<RTCPeerConnection | null>(null)
   const dc = ref<RTCDataChannel | null>(null)
@@ -86,7 +95,7 @@ export function useWebRtcTransport(): WebRtcHIDTransport {
           console.log('[WebRTC] Local ICE candidate:', JSON.stringify(candJson))
           iceCandidates.push(candJson)
           // Send to server
-          fetch('/ice', {
+          fetch(apiUrl('/ice'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(candJson),
@@ -102,7 +111,7 @@ export function useWebRtcTransport(): WebRtcHIDTransport {
       console.log('[WebRTC] Created offer')
 
       // 7. Send offer to server
-      const response = await fetch('/offer', {
+      const response = await fetch(apiUrl('/offer'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: offer.type, sdp: offer.sdp }),
@@ -141,7 +150,7 @@ export function useWebRtcTransport(): WebRtcHIDTransport {
     const maxAttempts = 60 // 60 seconds timeout
     for (let i = 0; i < maxAttempts; i++) {
       try {
-        const response = await fetch('/sdp')
+        const response = await fetch(apiUrl('/sdp'))
         if (response.ok) {
           const data = await response.json()
           if (data.type === 'answer' && data.sdp) {
@@ -189,7 +198,7 @@ export function useWebRtcTransport(): WebRtcHIDTransport {
         return
       }
       try {
-        const response = await fetch('/sdp')
+        const response = await fetch(apiUrl('/sdp'))
         if (response.ok) {
           const data = await response.json()
           processIceCandidates(data.candidates)
