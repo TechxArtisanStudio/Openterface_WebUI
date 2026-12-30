@@ -6,8 +6,6 @@ export function useViewerMouse() {
   const videoEl = ref<HTMLVideoElement | null>(null)
   const enabled = ref(false)
   const mouse = reactive({ x: 0, y: 0 })
-  let isPressed = false
-  let currentButton = 0
   let lastX = 0
   let lastY = 0
   let lastContainerRect: { left: number; top: number; width: number; height: number } | null = null
@@ -17,19 +15,14 @@ export function useViewerMouse() {
 
   function handleClick(e: MouseEvent): void {
     if (!enabled.value || !transport.isConnected.value) return
-    isPressed = true
-    currentButton = mapButton(e.button)
     updatePosition(e)
     const { pixelX, pixelY, absX, absY } = getAbsoluteCoords()
     mouse.x = pixelX
     mouse.y = pixelY
-    sendMouseAbsolute(currentButton, absX, absY, 0)
+    sendMouseAbsolute(mapButton(e.button), absX, absY, 0)
   }
 
   function handleMouseUp(e: MouseEvent): void {
-    isPressed = false
-    const btn = currentButton
-    currentButton = 0
     if (!enabled.value || !transport.isConnected.value) return
     updatePosition(e)
     const { pixelX, pixelY, absX, absY } = getAbsoluteCoords()
@@ -47,7 +40,10 @@ export function useViewerMouse() {
     const { pixelX, pixelY, absX, absY } = getAbsoluteCoords()
     mouse.x = pixelX
     mouse.y = pixelY
-    sendMouseAbsolute(isPressed ? currentButton : 0, absX, absY, 0)
+    // Use the live button state from the event, not just isPressed: if the
+    // mouseup happened outside the video (window lost it), the drag must end
+    // on the next move instead of staying stuck with a held button.
+    sendMouseAbsolute(mapButtons(e.buttons), absX, absY, 0)
   }
 
   function handleWheel(e: WheelEvent): void {
@@ -134,4 +130,12 @@ export function useViewerMouse() {
 function mapButton(browserButton: number): number {
   const map: Record<number, number> = { 0: 1, 1: 4, 2: 2 }
   return map[browserButton] ?? 0
+}
+
+function mapButtons(browserButtons: number): number {
+  let mask = 0
+  if (browserButtons & 1) mask |= 1   // left
+  if (browserButtons & 4) mask |= 2   // middle
+  if (browserButtons & 2) mask |= 4   // right
+  return mask
 }
