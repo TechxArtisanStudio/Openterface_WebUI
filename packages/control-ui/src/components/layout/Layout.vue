@@ -55,6 +55,12 @@ function onVideoMouseMove(e: MouseEvent): void {
   mouse.handleMouseMove(e)
 }
 
+// Release the held button even when the mouseup lands outside the video area,
+// otherwise the target stays pressed (stuck drag) after dragging past the edge.
+function onWindowMouseUp(e: MouseEvent): void {
+  mouse.handleMouseUp(e)
+}
+
 const {
   numLock,
   capsLock,
@@ -77,9 +83,12 @@ onMounted(async () => {
   if (!detection.fullSupport) {
     emit('show-warning')
   }
+
+  window.addEventListener('mouseup', onWindowMouseUp)
 })
 
 onUnmounted(() => {
+  window.removeEventListener('mouseup', onWindowMouseUp)
   keyboard.releaseAll()
 })
 </script>
